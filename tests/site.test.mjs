@@ -4,10 +4,10 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 const read=p=>readFile(p,'utf8');
 const exists=async p=>(await stat(p)).isFile();
-test('all 11 built chapters have valid metadata, projects and PDFs',async()=>{
+test('all 12 built chapters have valid metadata, projects and PDFs',async()=>{
   const meta=JSON.parse(await read('content/chapters/chapters.json'));
   const labs=JSON.parse(await read('dist/playground/manifest.json'));
-  assert.deepEqual(meta.map(x=>x.chapter),Array.from({length:11},(_,i)=>i+1));
+  assert.deepEqual(meta.map(x=>x.chapter),Array.from({length:12},(_,i)=>i+1));
   assert.deepEqual(labs.map(x=>x.chapter),meta.map(x=>x.chapter));
   for(const lab of labs){
     assert.ok(lab.files.includes('Program.cs'));
@@ -18,8 +18,9 @@ test('all 11 built chapters have valid metadata, projects and PDFs',async()=>{
     assert.match(html,/playground\/\?bab=/);assert.doesNotMatch(html,/\{\{[A-Z_]+\}\}/);
     const chapter=JSON.parse(await read('content/chapters/chapter-'+lab.chapter+'.json'));
     assert.ok(chapter.practice.steps.length>0);assert.ok(chapter.assessments.pretest.essay.length>0);assert.ok(chapter.assessments.posttest.essay.length>0);
-    const pdf=await readFile('dist/'+meta.find(x=>x.chapter===lab.chapter).file);
-    assert.equal(pdf.subarray(0,4).toString(),'%PDF');
+    const entry=meta.find(x=>x.chapter===lab.chapter);
+    try { const pdf=await readFile('dist/'+entry.file); assert.equal(pdf.subarray(0,4).toString(),'%PDF'); }
+    catch(e){ if(e.code!=='ENOENT'||!entry.sourcePending)throw e; assert.match(html,/PDF asli belum/); }
   }
 });
 test('native Bab 11 dashboard and health assets are present',async()=>{
@@ -27,3 +28,5 @@ test('native Bab 11 dashboard and health assets are present',async()=>{
   const src=await read('praktikum/bab-11/Program.cs');
   assert.match(src,/MapOpenApi/);assert.match(src,/UseSwaggerUI/);assert.match(src,/MapGet\("\/health"/);
 });
+
+test('Bab 12 has Windows project, ESP32 and simulator assets',async()=>{assert.match(await read('dist/praktikum/bab-12/PraktikumBab12.csproj'),/net8\.0-windows/);assert.match(await read('dist/praktikum/bab-12/esp32/esp32.ino'),/Serial\.begin\(9600\)/);assert.match(await read('dist/playground/serial-lab.js'),/PBOSerialLab/);const bank=JSON.parse(await read('content/chapters/assessment-12.json'));assert.deepEqual(bank.pretest.map(x=>x.answer),[1,2]);assert.deepEqual(bank.posttest.map(x=>x.answer),[2]);});

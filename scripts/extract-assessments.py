@@ -57,9 +57,20 @@ def chapter_pdf(number):
 def main():
     dest = ROOT / "dist/content/chapters/assessment-bank.json"
     bank = {str(n):chapter_pdf(n) for n in range(1,12)}
+    # Exact choices transcribed from the supplied Bab 12 module until the original PDF is uploaded.
+    if (ROOT / 'Materi/bab12.pdf').is_file():
+        if len(EXPECTED) == 11:
+            EXPECTED.append((2,1))
+        extracted = chapter_pdf(12)
+        transcribed = json.loads((ROOT / 'content/chapters/assessment-12.json').read_text(encoding='utf-8'))
+        if extracted != transcribed:
+            raise ValueError('Bab 12 PDF assessment differs from verified transcription')
+        bank['12'] = extracted
+    else:
+        bank['12'] = json.loads((ROOT / 'content/chapters/assessment-12.json').read_text(encoding='utf-8'))
     count = sum(len(v) for ch in bank.values() for v in ch.values())
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(bank, ensure_ascii=False, indent=2),encoding="utf-8")
-    print(f"Extracted {count} multiple-choice questions from 11 original PDFs.")
+    print(f"Extracted {count} multiple-choice questions from 11 original PDFs and Bab 12 source transcription/PDF.")
 if __name__ == "__main__":
     main()

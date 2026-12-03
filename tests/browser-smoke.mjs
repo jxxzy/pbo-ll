@@ -14,18 +14,18 @@ try{
   page.on('requestfailed',req=>console.log('REQUEST FAILED',req.url(),req.failure()?.errorText));
   page.on('response',r=>{if(r.status()>=400)console.log('HTTP ERROR',r.status(),r.url());});
   const expected=['Karton','Validasi berhasil','Biskuit','Risiko:','Dictionary:','Kode barang sudah digunakan','Pemindai Barcode'];
-  for(let chapter=1;chapter<=11;chapter++){
+  for(let chapter=1;chapter<=12;chapter++){
     await page.goto(host+'/bab-'+chapter+'/',{waitUntil:'domcontentloaded'});
-    await page.locator('a[href*="playground/?bab="]').first().waitFor();
+    await page.locator('.practice-download a[href*="playground/?bab="]').waitFor({state:'attached'});
   }
   await page.goto(host+'/');
   await page.locator('#academy-chapters details').first().waitFor();
-  assert.equal(await page.locator('#academy-chapters details').count(),11);
+  assert.equal(await page.locator('#academy-chapters details').count(),12);
   await page.fill('#cx-name','TesObjek');await page.click('#cx-create');assert.match(await page.locator('#cx-object').textContent(),/TesObjek/);
   await page.fill('#cx-new-stock','-1');await page.click('#cx-update');assert.match(await page.locator('#cx-enc').textContent(),/ArgumentException/);
   await page.selectOption('#academy-bookmark-chapter','11');await page.click('#academy-bookmark-add');assert.match(await page.locator('#academy-bookmarks').textContent(),/Bab 11/);
   await page.selectOption('#academy-note-chapter','11');await page.fill('#academy-note','CI note');await page.click('#academy-note-save');assert.equal(await page.evaluate(()=>localStorage.getItem('pbo-notes-v2:11')),'CI note');
-  assert.equal(await page.locator('#academy-scores tr').count(),11);
+  assert.equal(await page.locator('#academy-scores tr').count(),12);
   await page.click('#academy-start');await page.click('#academy-pause');assert.match(await page.locator('#academy-timer-status').textContent(),/Dijeda/);
   await page.goto(host+'/bab-11/');await page.locator('#academy-search').fill('REST API');await page.locator('#academy-search-results a').first().waitFor();assert.match(await page.locator('#academy-search-results').textContent(),/Bab 11/);await page.locator('#academy-bookmark-this').waitFor();assert.match(await page.locator('#academy-bookmark-this').textContent(),/tersimpan/);
   console.log('PASS academy navigation, concept lab, bookmarks, notes, assessment and timer');
@@ -66,6 +66,17 @@ try{
     }
     console.log('PASS browser SQLite Bab '+chapter);
   }
+  await page.selectOption('#chapter','12');await page.locator('#run:enabled').waitFor();await page.click('#run');
+  await page.click('#serial-connect');await page.click('#serial-log');await page.click('#serial-send');
+  assert.match(await page.locator('#serial-value').textContent(),/NORMAL/);
+  await page.fill('#serial-temp','40');await page.click('#serial-send');assert.match(await page.locator('#serial-value').textContent(),/BAHAYA/);
+  await page.click('#serial-invalid');assert.match(await page.locator('#serial-count').textContent(),/2 baris/);
+  await page.click('#serial-log');await page.click('#serial-send');assert.match(await page.locator('#serial-count').textContent(),/2 baris/);
+  await page.click('#serial-auto');await page.waitForTimeout(2100);await page.click('#serial-auto');
+  assert.match(await page.locator('#serial-count').textContent(),/2 baris/);
+  const [csv]=await Promise.all([page.waitForEvent('download'),page.click('#serial-export')]);assert.equal(csv.suggestedFilename(),'data_suhu_simulasi.csv');const csvContent=await readFile(await csv.path(),'utf8');assert.match(csvContent,/timestamp,suhu_celsius,label,ambang_celsius,sumber/);assert.match(csvContent,/36\.2,normal,40,simulasi/);assert.match(csvContent,/40\.0,bahaya,40,simulasi/);
+  await page.click('#serial-connect');await page.selectOption('#serial-baud','115200');await page.click('#serial-connect');await page.click('#serial-send');assert.match(await page.locator('#serial-status').textContent(),/Baud tidak cocok/);
+  await page.click('#serial-connect');await page.click('#stop');console.log('PASS browser serial simulator Bab 12');
   await page.setViewportSize({width:390,height:844});await page.reload();
   await page.locator('#run:enabled').waitFor();
   const overflow=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:window.innerWidth,elements:[...document.querySelectorAll('body *')].filter(el=>!el.closest('.monaco-editor,.table-scroll')&&el.getBoundingClientRect().right>window.innerWidth+2).slice(0,12).map(el=>({tag:el.tagName,id:el.id,cls:String(el.className).slice(0,80),width:Math.round(el.getBoundingClientRect().width)}))}));

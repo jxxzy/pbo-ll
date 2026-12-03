@@ -43,6 +43,9 @@ const completed = loadProgress();
 
 function updateOverview() {
   const availableCount = lessons.filter((lesson) => !lesson.unavailable).length;
+  const pdfCount = lessons.filter(lesson => lesson.file && !lesson.unavailable).length;
+  const pdfStatus = document.querySelector('#pdf-count');
+  if (pdfStatus) pdfStatus.textContent = pdfCount + ' dari ' + availableCount + ' PDF modul tersedia';
   const doneCount = completed.size;
   const percentage = availableCount ? Math.round((doneCount / availableCount) * 100) : 0;
   document.querySelector('#progress-label').textContent = `${percentage}%`;
@@ -98,6 +101,9 @@ function createLessonCard(lesson) {
   tag.className = `module-tag${lesson.category === 'ASP.NET Core' ? ' web' : ''}`;
   tag.textContent = lesson.category;
   kicker.append(tag);
+  if (lesson.sourcePending && !lesson.file) {
+    const sourceTag = document.createElement('span'); sourceTag.className = 'module-tag supplement'; sourceTag.textContent = 'PDF belum diunggah'; kicker.append(sourceTag);
+  }
   if (lesson.sourceMissing) {
     const sourceTag = document.createElement('span');
     sourceTag.className = 'module-tag supplement';

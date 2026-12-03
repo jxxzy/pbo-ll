@@ -4,7 +4,8 @@ let labs=[], current=null, sources={}, originals={}, activeFile='', connected=fa
 let browserAvailable=false, browserWorker=null, browserTimer=null;
 let webAvailable=false, webLab=null;
 const canBrowser=()=>browserAvailable&&current?.chapter<=7;
-const canWebLab=()=>webAvailable&&current?.chapter>=8;
+const canWebLab=()=>webAvailable&&current?.chapter>=8&&current?.chapter<=11;
+const canSerial=()=>current?.chapter===12&&!!window.PBOSerialLab;
 function closeWebLab(){
   if(webLab){webLab.dispose();webLab=null;}
   $('web-lab').hidden=true;
@@ -20,7 +21,7 @@ $('session-connect').onclick=()=>{sessionCode=$('session-code').value.trim();try
 function recordPractice(mode){try{localStorage.setItem('pbo-practice-v2:'+current.chapter,JSON.stringify({mode,at:new Date().toISOString()}));}catch{}}
 function updateCloudLink(){
   const name=$('cloud-name').value.trim().toLowerCase();
-  const valid=/^[a-z0-9][a-z0-9-]{2,95}$/.test(name)&&current?.chapter>=8;
+  const valid=/^[a-z0-9][a-z0-9-]{2,95}$/.test(name)&&current?.chapter>=8&&current?.chapter<=11;
   $('cloud-preview').hidden=!valid;
   if(valid)$('cloud-preview').href='https://'+name+'-'+(5000+current.chapter)+'.app.github.dev/'+(current.chapter===8?'Barang':'');
 }
@@ -62,15 +63,15 @@ function controls(){
   $('project-import').disabled=!current||loading||busy;
   $('save-snapshot').disabled=!current||loading;
   $('restore-snapshot').disabled=!current||loading||busy;
-  $('run').disabled=(!connected&&!canBrowser()&&!canWebLab())||busy||loading||!current;
+  $('run').disabled=(!connected&&!canBrowser()&&!canWebLab()&&!canSerial())||busy||loading||!current;
   $('stdin-label').hidden=!current||current.chapter>7||(!connected&&canBrowser());
-  $('run').title=connected?'Jalankan project .NET asli dengan Docker':canBrowser()?'Jalankan C# melalui WebAssembly':canWebLab()?'Buka praktikum browser (bukan kompilasi ASP.NET)':'Runner tidak tersedia';
+  $('run').title=canSerial()?'Buka simulator serial (bukan WinForms asli)':connected?'Jalankan project .NET asli dengan Docker':canBrowser()?'Jalankan C# melalui WebAssembly':canWebLab()?'Buka praktikum browser (bukan kompilasi ASP.NET)':'Runner tidak tersedia';
   $('stop').disabled=!webLab&&((!connected&&!browserWorker)||!busy);
   $('chapter').disabled=busy||loading||!labs.length;
   for(const id of ['reset','copy','download','editor']) $(id).disabled=loading||!activeFile;
   $('send').disabled=!(current?.chapter===11&&(webLab||(job?.ready&&job?.running)));
-  $('run').textContent=!connected&&current?.chapter>=8?'▶ Buka Lab Web':'▶ Run';
-  $('web-notice').hidden=!current||current.chapter<8||connected;
+  $('run').textContent=canSerial()?'▶ Buka Simulator Serial':!connected&&current?.chapter>=8?'▶ Buka Lab Web':'▶ Run';
+  $('web-notice').hidden=!current||current.chapter<8||current.chapter>11||connected;
 }
 function persist(){try{localStorage.setItem(key(current.chapter),JSON.stringify(sources));}catch(e){$('state').textContent='Penyimpanan browser tidak tersedia';}}
 function showFile(file){
@@ -100,7 +101,7 @@ async function load(chapter){
     $('cloud-command').textContent='bash scripts/run-cloud-lab.sh '+chapter;
     $('cloud-preview').hidden=chapter<8;updateCloudLink();
     try{$('notes').value=localStorage.getItem('pbo-notes-v2:'+chapter)||'';}catch{$('notes').value='';}
-    $('state').textContent=connected?(privateCloud?'Siap • Codespaces privat':'Siap • Docker lokal'):canBrowser()?'Siap • Compiler browser (WASM)':canWebLab()?'Siap • Lab web interaktif (SQLite WASM)':'Runner belum tersedia';
+    $('state').textContent=canSerial()?'Siap • simulator serial; project asli hanya Windows':connected?(privateCloud?'Siap • Codespaces privat':'Siap • Docker lokal'):canBrowser()?'Siap • Compiler browser (WASM)':canWebLab()?'Siap • Lab web interaktif (SQLite WASM)':'Runner belum tersedia';
   }catch(e){current=null;activeFile='';$('files').replaceChildren();$('editor').value='';window.PBOEditor?.show('','',chapter);$('output').textContent=e.message;}
   finally{loading=false;controls();}
 }
@@ -158,6 +159,7 @@ function runBrowser(){
   }catch(e){endBrowser('Compiler tidak tersedia',e.message);}
 }
 $('run').onclick=async()=>{
+  if(canSerial()){if(webLab){$('web-lab').scrollIntoView({block:'nearest'});return;}closeWebLab();webLab=window.PBOSerialLab.open($('web-lab'),()=>recordPractice('Simulator serial sintetis'));$('state').textContent='Simulator serial aktif (bukan WinForms asli)';$('output').textContent='Data virtual 9600 baud. Jalankan project WinForms pada Windows untuk COM fisik.';controls();return;}
   if(!connected&&canBrowser()){runBrowser();return;}
   if(!connected&&canWebLab()){
     closeWebLab();busy=true;controls();
@@ -167,7 +169,7 @@ $('run').onclick=async()=>{
   try{await request('run',{chapter:current.chapter,files:sources,stdin:$('stdin').value});await poll(g);}
   catch(e){busy=false;$('state').textContent='Gagal';$('output').textContent=e.message;controls();}
 };
-$('stop').onclick=async()=>{if(webLab){closeWebLab();$('state').textContent='Lab web ditutup';$('response').textContent='Buka lab lagi untuk memulai.';controls();return;}if(browserWorker){endBrowser('Dihentikan','Eksekusi browser dihentikan.');return;}try{await request('stop',{});}catch(e){$('state').textContent=e.message;}};
+$('stop').onclick=async()=>{if(webLab){closeWebLab();$('state').textContent=canSerial()?'Simulator ditutup; dataset disimpan pada sesi browser':'Lab web ditutup';$('response').textContent='Buka lab lagi untuk memulai.';controls();return;}if(browserWorker){endBrowser('Dihentikan','Eksekusi browser dihentikan.');return;}try{await request('stop',{});}catch(e){$('state').textContent=e.message;}};
 $('send').onclick=async()=>{try{const method=$('method').value;const payload={method,path:$('endpoint').value,body:['POST','PUT'].includes(method)?$('body').value:undefined};
   const started=performance.now();const result=webLab?webLab.request(payload):await request('api',payload);
   $('api-time').textContent=Math.round(performance.now()-started)+' ms';

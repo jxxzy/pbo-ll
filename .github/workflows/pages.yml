@@ -22,6 +22,26 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Build and run all native labs
         run: python3 tests/native-smoke.py
+  windows-desktop:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build and self-test WinForms without hardware
+        shell: pwsh
+        run: |
+          dotnet build praktikum/bab-12/PraktikumBab12.csproj --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Resolve-Path 'praktikum/bab-12/bin/Debug/net8.0-windows/PraktikumBab12.exe'
+          $report = Join-Path $env:RUNNER_TEMP 'bab12-selftest.txt'
+          $process = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $report + '"')) -PassThru -Wait
+          if (Test-Path $report) { Get-Content $report }
+          if ($process.ExitCode -ne 0 -or !(Test-Path $report) -or !(Get-Content $report -Raw).StartsWith('PASS:')) { exit 1 }
   docker:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -75,7 +95,7 @@ jobs:
           path: dist
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [native, docker, build]
+    needs: [native, windows-desktop, docker, build]
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

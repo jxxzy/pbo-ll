@@ -1,0 +1,36 @@
+{
+  "pretest": [
+    {
+      "question": "Komunikasi antara ESP32 dan aplikasi C# dilakukan melalui...",
+      "options": [
+        "Socket TCP",
+        "COM Port (Serial)",
+        "HTTP API",
+        "Bluetooth"
+      ],
+      "answer": 1
+    },
+    {
+      "question": "Kelas C# yang digunakan untuk komunikasi serial adalah...",
+      "options": [
+        "SerialReader",
+        "SerialDevice",
+        "System.IO.Ports.SerialPort",
+        "System.Device.Port"
+      ],
+      "answer": 2
+    }
+  ],
+  "posttest": [
+    {
+      "question": "Fungsi dari SerialPort.DataReceived adalah...",
+      "options": [
+        "Menampilkan suhu ke sensor",
+        "Membuka GUI",
+        "Membaca data saat dikirim ESP32",
+        "Mengirim API ke server"
+      ],
+      "answer": 2
+    }
+  ]
+}

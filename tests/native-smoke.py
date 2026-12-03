@@ -83,6 +83,8 @@ def mvc_form(opener, base, route, data):
     return request(opener, base, route, "POST", {**data, "__RequestVerificationToken": parser.token}, form=True)
 
 def main():
+    subprocess.run(["dotnet", "build", project(12), "--nologo"], check=True)
+    print("PASS Bab 12 Windows cross-target compile (not runtime)", flush=True)
     for n in range(1, 12):
         subprocess.run(["dotnet", "build", project(n), "--nologo"], check=True, timeout=180)
     for n, expected in enumerate(EXPECTED, 1):
