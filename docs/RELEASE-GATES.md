@@ -11,3 +11,5 @@ Private Codespaces IDE source is available via start-private-ide.sh. This mode n
 WASM regression tracking: static binary URLs are normalized and hosting worker sidecar mode is set before .NET initialization (upstream runtime issue #114918). Runtime checks remain mandatory; do not interpret packaging success alone as a passing browser compiler.
 
 Added a Docker integration job for all 11 chapters, same-origin checks, path traversal rejection, native web preview and live API CRUD, plus cleanup checks. It is a release requirement; actual GitHub Codespaces proxy/token flow and Docker Desktop Windows still require independent verification.
+
+Bab 12: Windows cross-target compile in native CI; browser serial simulation E2E and Linux runner rejection. Actual Windows GUI and physical ESP32 remain manual gates. Original PDF upload pending; no claim of completed hardware validation.

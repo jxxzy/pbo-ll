@@ -107,7 +107,7 @@ await cp(practiceRoot, path.join(output, 'praktikum'), {
     const fileName = path.basename(sourcePath);
     return !segments.some((segment) => segment === 'bin' || segment === 'obj')
       && !/\.db(?:-wal|-shm|-journal)?$/i.test(fileName)
-      && fileName !== 'data_barang.txt';
+      && fileName !== 'data_barang.txt' && fileName !== 'data_suhu.csv';
   },
 });
 const emptyPdfs = [];
@@ -121,6 +121,12 @@ for (const file of await readdir(path.join(output, 'Materi'))) {
 }
 
 const lessons = JSON.parse(await readFile(path.join(contentRoot, 'chapters.json'), 'utf8'));
+for (const lesson of lessons) {
+  if (!lesson.sourcePending || !lesson.file) continue;
+  try { if ((await stat(path.join(root, lesson.file))).size === 0) lesson.file = null; }
+  catch (error) { if (error.code !== 'ENOENT') throw error; lesson.file = null; }
+  if (lesson.file) delete lesson.sourcePending;
+}
 const template = await readFile(path.join(contentRoot, 'template.html'), 'utf8');
 
 async function listPracticeFiles(directory, relativeDirectory = '') {
@@ -176,7 +182,7 @@ for (const lesson of lessons) {
     if (pdfStats.size === 0) {
       throw new Error(`Bab ${lesson.chapter} references an empty PDF: ${lesson.file}`);
     }
-  } else if (!lesson.sourceMissing) {
+  } else if (!lesson.sourceMissing && !lesson.sourcePending) {
     throw new Error(`Bab ${lesson.chapter} has no PDF and is not marked as supplementary content.`);
   }
 
@@ -232,10 +238,10 @@ for (const lesson of lessons) {
     : '<span class="button button-outline pdf-unavailable">PDF sumber tidak tersedia</span>';
   const pdfSidebarLink = lesson.file
     ? `<a class="pdf-link" href="../${escapeHtml(lesson.file)}" target="_blank" rel="noopener">Unduh modul PDF ↗</a>`
-    : `<p class="pdf-unavailable-note">PDF sumber Bab ${lesson.chapter} kosong. Halaman ini adalah materi penghubung tambahan.</p>`;
+    : `<p class="pdf-unavailable-note">${lesson.sourcePending ? 'PDF asli belum diunggah ke repository; materi dan pembahasan diambil dari modul yang diberikan.' : 'PDF sumber tidak tersedia.'}</p>`;
   const sourceNotice = lesson.sourceMissing
     ? `<p class="source-notice">Materi penghubung orisinal: PDF sumber Bab ${lesson.chapter} kosong. Isi berikut bukan transkripsi dari PDF.</p>`
-    : '';
+    : lesson.sourcePending ? '<p class="source-notice">Materi disusun berdasarkan modul Bab 12 yang diberikan. PDF asli belum tersedia untuk diunduh dari repository.</p>' : '';
   const page = replaceTemplate(template, {
     CHAPTER: String(lesson.chapter).padStart(2, '0'),
     DURATION_HOURS: String(lesson.durationHours || 4),

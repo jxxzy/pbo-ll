@@ -52,7 +52,12 @@ def main():
             call("run",{},expect=403,origin="https://example.invalid")
             call("run",{"chapter":1,"files":{"../bad.cs":"bad"}},expect=400)
             for lab in manifest:
-                n=lab["chapter"]; dir=Path(f"dist/praktikum/bab-{n:02}")
+                n=lab["chapter"]
+                if n == 12:
+                    call("run",{"chapter":12,"files":{}},expect=400)
+                    print("PASS Windows-only Bab 12 rejected by Linux runner",flush=True)
+                    continue
+                dir=Path(f"dist/praktikum/bab-{n:02}")
                 files={name:(dir/name).read_text(encoding="utf-8") for name in lab["files"]}
                 call("run",{"chapter":n,"files":files,"stdin":""})
                 if n<=7:

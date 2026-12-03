@@ -8,7 +8,7 @@ Situs pembelajaran statis berbahasa Indonesia untuk materi C#, OOP, ASP.NET Core
 - Navbar responsif dengan shortcut, penanda section aktif, dan indikator progres scroll.
 - 80 animasi masuk bertahap yang menghormati preferensi reduced motion perangkat.
 - Pencarian materi (`/`), filter progres, mode terang/gelap, dan mode fokus.
-- Halaman belajar untuk seluruh Bab 1–11: tujuan, ringkasan materi, contoh kode, langkah praktikum, serta contoh penyelesaian.
+- Halaman belajar untuk seluruh Bab 1–12: tujuan, ringkasan materi, contoh kode, langkah praktikum, serta contoh penyelesaian.
 - File project praktikum C# dan ASP.NET Core yang dapat diunduh terpisah pada setiap halaman bab (`praktikum/bab-01/` sampai `praktikum/bab-11/`).
 - Pembahasan pre-test, post-test, esai, dan tugas dari seluruh 11 PDF.
 - Kuis interaktif, navigasi antar bab, salin kode, tautan PDF, serta progres lokal yang tersimpan di browser.
@@ -46,7 +46,7 @@ python -m http.server 8000 --directory dist
 
 Buka `http://localhost:8000`.
 
-Build menghasilkan dashboard dan sebelas halaman bab di `dist/`, termasuk seluruh modul PDF Bab 1–11.
+Build menghasilkan dashboard dan dua belas halaman bab di `dist/`, termasuk seluruh modul PDF Bab 1–11.
 
 ## Menjalankan file praktikum
 
@@ -72,7 +72,7 @@ Jalur aset relatif sehingga dapat dipublikasikan di root domain maupun URL repos
 
 Seluruh PDF Bab 1–11 dapat dibuka dari halaman materi. Bab 6 membahas exception handling dan File I/O; Bab 7 membahas SOLID, Factory Pattern, dan refactoring. Soal pada setiap modul dibahas, termasuk jawaban esai post-test Bab 7.
 
-## Interactive Coding Playground (Bab 1–11)
+## Interactive Coding Playground (Bab 1–12)
 
 ### Windows: jalankan dengan satu klik
 
@@ -132,3 +132,7 @@ WASM worker boot compatibility: .NET runtime issue [#114918](https://github.com/
 ### Companion Academy interface
 
 Desain dashboard dan menu belajar mengikuti pola situs pendamping [Algoritima1](https://jxxzy.github.io/algoritima1/), dengan materi C# khusus PBO. Sidebar per bab, C# Studio, Concept Lab (simulasi konsep JavaScript yang dilabeli), Assessment Center, achievement berbasis aktivitas lokal, catatan, bookmark, timer fokus, backup/restore progres, dan referensi resmi tersedia. Source compiler dan project asli dipertahankan. Browser CI menguji navigasi, eksperimen, catatan, bookmark dan timer selain runtime praktikum. Data lokal bukan nilai akademik resmi.
+
+## Bab 12 — Desktop GUI dan ESP32
+
+Materi Bab 12 berasal dari modul yang diberikan; PDF asli perlu ditambahkan ke `Materi/bab12.pdf` (build mengaktifkan tautan jika file tersedia). Jangan mengganti PDF dengan hasil rekonstruksi. Pembahasan 2 pre-test MCQ, 1 post-test MCQ, dan 4 esai disediakan; bank kuis memakai transkripsi persis saat PDF belum ada. Project `praktikum/bab-12/PraktikumBab12.csproj` menargetkan .NET 8 Windows sesuai modul, bukan .NET 10. Gunakan Windows dengan .NET 8 Desktop Runtime/SDK; lihat README project. C# Studio Bab 12 menyediakan simulasi COM, mismatch baud, data suhu, threshold contoh dan CSV; bukan eksekusi WinForms atau hardware. Docker dan Codespaces Linux hanya untuk Bab 1–11. CI cross-target compile Bab 12, tes simulator dan regresi sebelumnya; runtime Windows/ESP32 harus diuji di perangkat asli.

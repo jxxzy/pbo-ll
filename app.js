@@ -98,6 +98,9 @@ function createLessonCard(lesson) {
   tag.className = `module-tag${lesson.category === 'ASP.NET Core' ? ' web' : ''}`;
   tag.textContent = lesson.category;
   kicker.append(tag);
+  if (lesson.sourcePending && !lesson.file) {
+    const sourceTag = document.createElement('span'); sourceTag.className = 'module-tag supplement'; sourceTag.textContent = 'PDF belum diunggah'; kicker.append(sourceTag);
+  }
   if (lesson.sourceMissing) {
     const sourceTag = document.createElement('span');
     sourceTag.className = 'module-tag supplement';

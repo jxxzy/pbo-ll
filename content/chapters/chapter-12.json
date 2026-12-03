@@ -1,0 +1,355 @@
+{
+  "introduction": "Bab 12 membangun GUI desktop GudangMonitorApp berbasis C# WinForms/WPF. ESP32 mengirimkan data suhu melalui USB/UART secara periodik; aplikasi menerima, menampilkan, dan mencatat data untuk dataset klasifikasi normal vs bahaya. Modul memilih WinForms dan target .NET 8 pada langkah praktikum.",
+  "objectives": [
+    "Mendesain antarmuka GUI dasar menggunakan WinForms/WPF.",
+    "Menghubungkan ESP32 dengan aplikasi C# melalui COM port.",
+    "Membaca dan menampilkan data suhu real-time.",
+    "Mencatat data suhu untuk dataset ML."
+  ],
+  "sections": [
+    {
+      "title": "GUI desktop dan event-driven",
+      "body": "WinForms/WPF adalah teknologi GUI .NET. Dalam monitoring suhu, GUI memudahkan pemantauan nilai terkini, pemilihan perangkat, dan riwayat log tanpa mengetik perintah CLI.",
+      "bullets": [
+        "Visual Studio 2022, workload .NET Desktop; langkah praktikum menggunakan .NET 8.",
+        "Label lblSuhu; Button btnConnect dan btnStartLogging; ComboBox cmbPort; TextBox multiline txtLog.",
+        "Alokasi 300 menit: pre-test 30, praktikum 240, post-test 30 menit.",
+        "Bobot: pre-test 10%, pelaksanaan 40%, post-test 20%, laporan 30%."
+      ]
+    },
+    {
+      "title": "Komunikasi serial COM port",
+      "body": "ESP32 menggunakan USB/UART. System.IO.Ports.SerialPort membuka koneksi dan menerima data. Baud rate kedua perangkat harus sama (9600 dalam modul).",
+      "codeTitle": "Contoh modul: koneksi",
+      "code": [
+        "using System.IO.Ports;",
+        "SerialPort serial = new SerialPort();",
+        "// Pastikan cmbPort.SelectedItem tidak null sebelum menghubungkan.",
+        "serial.PortName = cmbPort.SelectedItem.ToString();",
+        "serial.BaudRate = 9600;",
+        "serial.DataReceived += Serial_DataReceived;",
+        "serial.Open();"
+      ],
+      "note": "Install-Package System.IO.Ports. Gunakan SerialPort.GetPortNames() untuk mendeteksi COM port; tutup program lain yang memakai port."
+    },
+    {
+      "title": "DataReceived, format dan UI thread",
+      "body": "ESP32 mengirim satu baris seperti Suhu: 36.5. DataReceived berjalan di thread lain; gunakan Invoke atau BeginInvoke sebelum memperbarui kontrol. Contoh modul memakai ReadLine; implementasi tambahan merakit potongan data sampai newline untuk menghindari blocking dan memeriksa format.",
+      "codeTitle": "Contoh modul: penerimaan",
+      "code": [
+        "private void Serial_DataReceived(object sender, SerialDataReceivedEventArgs e)",
+        "{",
+        "    string data = serial.ReadLine();",
+        "    this.Invoke(new MethodInvoker(() =>",
+        "    {",
+        "        lblSuhu.Text = data;",
+        "        txtLog.AppendText($\"{DateTime.Now}: {data}\\r\\n\");",
+        "    }));",
+        "}"
+      ],
+      "note": "Tangani COM kosong, port sibuk, disconnect, data rusak, timeout, dan perbedaan format desimal."
+    },
+    {
+      "title": "ESP32 dan data sintetis",
+      "body": "Sketch dari modul menggunakan suhu tetap 36.2, mengirim tiap dua detik. Ini simulasi, bukan sensor nyata. Gunakan Arduino IDE dan pilih board/port yang sesuai.",
+      "codeTitle": "esp32.ino",
+      "code": [
+        "void setup() {",
+        "  Serial.begin(9600);",
+        "}",
+        "",
+        "void loop() {",
+        "  float suhu = 36.2; // simulasi, bukan sensor fisik",
+        "  Serial.print(\"Suhu: \");",
+        "  Serial.println(suhu, 1);",
+        "  delay(2000);",
+        "}"
+      ]
+    },
+    {
+      "title": "Logging CSV untuk dataset",
+      "body": "Modul memperkenalkan File.AppendAllText sebagai logging opsional. Implementasi tambahan mencatat timestamp, suhu numerik, label, ambang dan sumber data. Ambang 40°C hanya contoh yang dapat diubah, bukan standar keselamatan atau ketentuan modul.",
+      "codeTitle": "Contoh CSV (sintetis)",
+      "code": [
+        "timestamp,suhu_celsius,label,ambang_celsius,sumber",
+        "2026-12-03T08:00:00+07:00,36.2,normal,40,simulasi",
+        "2026-12-03T08:00:02+07:00,41.0,bahaya,40,simulasi"
+      ],
+      "note": "Dataset belum merupakan model ML. Pisahkan data sintetis dari pembacaan fisik dan tentukan ambang berdasarkan kebutuhan yang tervalidasi."
+    },
+    {
+      "title": "Pengujian dan laporan",
+      "body": "Gunakan C# Studio Bab 12 untuk latihan tanpa hardware; simulasi tidak menjalankan WinForms asli. Untuk praktik fisik jalankan project di Windows dan upload sketch ESP32.",
+      "bullets": [
+        "Uji pemilihan port, koneksi dan pemutusan, serta data diterima tiap dua detik.",
+        "Uji format salah dan ketidaksesuaian baud rate; jangan mengklaim hasil jika belum diuji.",
+        "Uji logging start/stop, header CSV, dan label di bawah serta tepat pada ambang.",
+        "Dokumentasikan screenshot nyata, tabel hasil, kendala, kesimpulan."
+      ]
+    }
+  ],
+  "practice": {
+    "title": "Praktikum: GudangMonitorApp",
+    "steps": [
+      "Buat Windows Forms App (.NET) bernama GudangMonitorApp, target .NET 8.",
+      "Tambahkan lblSuhu, btnConnect, btnStartLogging, cmbPort dan txtLog; instal System.IO.Ports via NuGet.",
+      "Isi daftar port pada Form Load dengan SerialPort.GetPortNames(), pilih port pertama jika tersedia.",
+      "Hubungkan pada baud 9600, tangani DataReceived dan update UI dengan Invoke/BeginInvoke.",
+      "Upload sketch ESP32; tutup Serial Monitor, pilih COM, Connect, amati data tiap dua detik.",
+      "Aktifkan logging CSV, validasi format dan catat hasil; uji simulasi tanpa ESP32 bila belum punya perangkat."
+    ],
+    "deliverable": "Project WinForms Windows, sketch ESP32, CSV contoh hasil pengujian nyata/simulasi berlabel, dan laporan.",
+    "solutions": [
+      {
+        "title": "Project WinForms lengkap",
+        "explanation": "Implementasi tambahan mengikuti komponen modul, dengan mode simulasi, pembacaan serial nonblocking berbasis event, validasi, CSV dan disconnect.",
+        "codeTitle": "Program.cs",
+        "code": [
+          "using System.Globalization;",
+          "using System.IO.Ports;",
+          "using System.Windows.Forms;",
+          "",
+          "namespace GudangMonitorApp;",
+          "",
+          "internal static class Program",
+          "{",
+          "    [STAThread]",
+          "    static void Main()",
+          "    {",
+          "        ApplicationConfiguration.Initialize();",
+          "        Application.Run(new MonitorForm());",
+          "    }",
+          "}",
+          "",
+          "public sealed class MonitorForm : Form",
+          "{",
+          "    private readonly ComboBox cmbPort = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };",
+          "    private readonly Button btnConnect = new() { Text = \"Connect\", AutoSize = true };",
+          "    private readonly Button btnStartLogging = new() { Text = \"Start Logging\", AutoSize = true };",
+          "    private readonly Button btnRefresh = new() { Text = \"Refresh COM\", AutoSize = true };",
+          "    private readonly Button btnSimulate = new() { Text = \"Simulasi\", AutoSize = true };",
+          "    private readonly Label lblSuhu = new() { Text = \"-- °C\", AutoSize = true, Font = new Font(\"Segoe UI\", 28) };",
+          "    private readonly Label lblStatus = new() { Text = \"Terputus\", AutoSize = true };",
+          "    private readonly TextBox txtLog = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill };",
+          "    private readonly NumericUpDown threshold = new() { Minimum = -50, Maximum = 150, DecimalPlaces = 1, Value = 40, Width = 75 };",
+          "    private readonly System.Windows.Forms.Timer simulation = new() { Interval = 2000 };",
+          "    private SerialPort? serial;",
+          "    private string? csvPath;",
+          "    private string pending = \"\";",
+          "",
+          "    public MonitorForm()",
+          "    {",
+          "        Text = \"GudangMonitorApp - ESP32\";",
+          "        Width = 820; Height = 520; MinimumSize = new Size(560, 350);",
+          "        var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(12), WrapContents = true };",
+          "        top.Controls.AddRange(new Control[] { cmbPort, btnRefresh, btnConnect, btnSimulate,",
+          "            new Label { Text = \"Ambang contoh °C:\", AutoSize = true }, threshold, btnStartLogging, lblSuhu, lblStatus });",
+          "        Controls.Add(txtLog); Controls.Add(top);",
+          "        Load += Form1_Load;",
+          "        btnRefresh.Click += (_, _) => RefreshPorts();",
+          "        btnConnect.Click += btnConnect_Click;",
+          "        btnSimulate.Click += (_, _) => ToggleSimulation();",
+          "        btnStartLogging.Click += (_, _) => ToggleLogging();",
+          "        simulation.Tick += (_, _) => ReceiveLine(\"Suhu: \" + (30 + Random.Shared.NextDouble() * 15).ToString(\"F1\", CultureInfo.InvariantCulture), \"simulasi\");",
+          "        FormClosing += (_, _) => { simulation.Stop(); CloseSerial(); };",
+          "        FormClosed += (_, _) => simulation.Dispose();",
+          "    }",
+          "",
+          "    private void Form1_Load(object? sender, EventArgs e) => RefreshPorts();",
+          "",
+          "    private void RefreshPorts()",
+          "    {",
+          "        if (serial != null) return;",
+          "        cmbPort.Items.Clear();",
+          "        cmbPort.Items.AddRange(SerialPort.GetPortNames().OrderBy(x => x).ToArray());",
+          "        if (cmbPort.Items.Count > 0) cmbPort.SelectedIndex = 0;",
+          "        else lblStatus.Text = simulation.Enabled ? \"Simulasi aktif\" : \"Tidak ada COM port; gunakan simulasi atau sambungkan ESP32.\";",
+          "    }",
+          "",
+          "    private void btnConnect_Click(object? sender, EventArgs e)",
+          "    {",
+          "        if (serial != null) { CloseSerial(); return; }",
+          "        if (cmbPort.SelectedItem is not string portName) { lblStatus.Text = \"Pilih COM port dahulu.\"; return; }",
+          "        simulation.Stop(); btnSimulate.Text = \"Simulasi\";",
+          "        var candidate = new SerialPort(portName, 9600) { NewLine = \"\\n\", ReadTimeout = 500 };",
+          "        try",
+          "        {",
+          "            pending = \"\";",
+          "            serial = candidate;",
+          "            candidate.DataReceived += Serial_DataReceived;",
+          "            candidate.Open();",
+          "            btnConnect.Text = \"Disconnect\"; lblStatus.Text = \"Terhubung \" + portName;",
+          "            cmbPort.Enabled = btnRefresh.Enabled = false;",
+          "        }",
+          "        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)",
+          "        {",
+          "            CloseSerial(); lblStatus.Text = \"Gagal koneksi: \" + ex.Message;",
+          "        }",
+          "    }",
+          "",
+          "    private void Serial_DataReceived(object sender, SerialDataReceivedEventArgs e)",
+          "    {",
+          "        if (sender is not SerialPort port) return;",
+          "        try",
+          "        {",
+          "            string chunk = port.ReadExisting();",
+          "            if (chunk.Length == 0 || !IsHandleCreated || IsDisposed) return;",
+          "            BeginInvoke((Action)(() =>",
+          "            {",
+          "                if (serial != port) return;",
+          "                pending += chunk;",
+          "                int split;",
+          "                while ((split = pending.IndexOf('\\n')) >= 0)",
+          "                {",
+          "                    string line = pending[..split].Trim();",
+          "                    pending = pending[(split + 1)..];",
+          "                    ReceiveLine(line, \"serial\");",
+          "                }",
+          "                if (pending.Length > 4096) { pending = \"\"; lblStatus.Text = \"Data serial terlalu panjang / newline hilang.\"; }",
+          "            }));",
+          "        }",
+          "        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)",
+          "        {",
+          "            if (!IsDisposed && IsHandleCreated)",
+          "            {",
+          "                try { BeginInvoke((Action)(() => { if (serial == port) { CloseSerial(); lblStatus.Text = \"Serial terputus: \" + ex.Message; } })); }",
+          "                catch (InvalidOperationException) { }",
+          "            }",
+          "        }",
+          "    }",
+          "",
+          "    private void CloseSerial()",
+          "    {",
+          "        var port = serial; serial = null; pending = \"\";",
+          "        if (port != null)",
+          "        {",
+          "            port.DataReceived -= Serial_DataReceived;",
+          "            try { port.Dispose(); } catch (IOException) { }",
+          "        }",
+          "        btnConnect.Text = \"Connect\"; cmbPort.Enabled = btnRefresh.Enabled = true;",
+          "        lblStatus.Text = \"Terputus\"; lblSuhu.Text = \"-- °C\";",
+          "    }",
+          "",
+          "    private void ToggleSimulation()",
+          "    {",
+          "        if (simulation.Enabled) { simulation.Stop(); btnSimulate.Text = \"Simulasi\"; lblStatus.Text = \"Simulasi berhenti\"; lblSuhu.Text = \"-- °C\"; return; }",
+          "        CloseSerial(); simulation.Start(); btnSimulate.Text = \"Stop simulasi\";",
+          "        ReceiveLine(\"Suhu: 36.2\", \"simulasi\");",
+          "    }",
+          "",
+          "    private void ToggleLogging()",
+          "    {",
+          "        if (csvPath != null) { csvPath = null; btnStartLogging.Text = \"Start Logging\"; return; }",
+          "        using var dialog = new SaveFileDialog { Filter = \"CSV (*.csv)|*.csv\", FileName = \"data_suhu.csv\" };",
+          "        if (dialog.ShowDialog(this) != DialogResult.OK) return;",
+          "        try",
+          "        {",
+          "            File.WriteAllText(dialog.FileName, \"timestamp,suhu_celsius,label,ambang_celsius,sumber\\r\\n\");",
+          "            csvPath = dialog.FileName; btnStartLogging.Text = \"Stop Logging\";",
+          "        }",
+          "        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { lblStatus.Text = \"Gagal membuat CSV: \" + ex.Message; }",
+          "    }",
+          "",
+          "    private void ReceiveLine(string line, string source)",
+          "    {",
+          "        if (!line.StartsWith(\"Suhu:\", StringComparison.OrdinalIgnoreCase) ||",
+          "            !double.TryParse(line[5..].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ||",
+          "            !double.IsFinite(value))",
+          "        {",
+          "            lblStatus.Text = \"Format tidak valid: \" + line;",
+          "            return;",
+          "        }",
+          "        string temperature = value.ToString(\"F1\", CultureInfo.InvariantCulture);",
+          "        string label = value >= (double)threshold.Value ? \"bahaya\" : \"normal\";",
+          "        string timestamp = DateTimeOffset.Now.ToString(\"O\", CultureInfo.InvariantCulture);",
+          "        lblSuhu.Text = temperature + \" °C\";",
+          "        lblSuhu.ForeColor = label == \"bahaya\" ? Color.Firebrick : Color.ForestGreen;",
+          "        lblStatus.Text = source + \" | \" + label;",
+          "        txtLog.AppendText(timestamp + \" | \" + temperature + \" °C | \" + label + \" | \" + source + Environment.NewLine);",
+          "        if (txtLog.TextLength > 60000) txtLog.Text = txtLog.Text[^30000..];",
+          "        if (csvPath != null)",
+          "        {",
+          "            try { File.AppendAllText(csvPath, string.Join(\",\", timestamp, temperature, label, threshold.Value.ToString(CultureInfo.InvariantCulture), source) + \"\\r\\n\"); }",
+          "            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)",
+          "            { csvPath = null; btnStartLogging.Text = \"Start Logging\"; lblStatus.Text = \"Logging berhenti: \" + ex.Message; }",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Sketch modul ESP32",
+        "explanation": "Suhu tetap 36.2 merupakan simulasi. Baud rate 9600 dan interval dua detik.",
+        "codeTitle": "esp32.ino",
+        "code": [
+          "void setup() {",
+          "  Serial.begin(9600);",
+          "}",
+          "",
+          "void loop() {",
+          "  float suhu = 36.2; // simulasi, bukan sensor fisik",
+          "  Serial.print(\"Suhu: \");",
+          "  Serial.println(suhu, 1);",
+          "  delay(2000);",
+          "}"
+        ]
+      }
+    ]
+  },
+  "assessments": {
+    "pretest": {
+      "multipleChoice": [
+        {
+          "question": "Komunikasi antara ESP32 dan aplikasi C# dilakukan melalui...",
+          "answer": "B — COM Port (Serial)",
+          "explanation": "Modul menghubungkan ESP32 melalui komunikasi serial USB/UART."
+        },
+        {
+          "question": "Kelas C# yang digunakan untuk komunikasi serial adalah...",
+          "answer": "C — System.IO.Ports.SerialPort",
+          "explanation": "SerialPort adalah kelas .NET untuk membuka dan membaca port serial."
+        }
+      ],
+      "essay": [
+        {
+          "question": "Apa keuntungan dari membangun GUI desktop daripada CLI untuk monitoring sensor suhu?",
+          "answer": "GUI memudahkan pemilihan COM port, menampilkan nilai suhu secara real-time, menampilkan riwayat dan mengontrol logging lewat tombol tanpa menghafal perintah."
+        },
+        {
+          "question": "Mengapa data suhu dari ESP32 perlu diformat secara konsisten?",
+          "answer": "Format konsisten membantu aplikasi mengenali, memisahkan dan mengonversi nilai suhu dengan benar sehingga tampilan dan dataset tidak rusak."
+        }
+      ]
+    },
+    "posttest": {
+      "multipleChoice": [
+        {
+          "question": "Fungsi dari SerialPort.DataReceived adalah...",
+          "answer": "C — Membaca data saat dikirim ESP32",
+          "explanation": "Event DataReceived memberi notifikasi bahwa data tersedia; handler membaca data dan memperbarui GUI melalui UI thread."
+        }
+      ],
+      "essay": [
+        {
+          "question": "Apa yang terjadi jika baud rate di ESP32 dan aplikasi C# tidak cocok?",
+          "answer": "Data bisa rusak, tidak terbaca atau gagal diparsing. Samakan baud rate keduanya menjadi 9600 sesuai modul."
+        },
+        {
+          "question": "Apa tantangan umum dalam membaca data serial real-time?",
+          "answer": "Data terfragmentasi, format salah, port sibuk atau terputus, ketidaksesuaian baud rate, buffer, dan pembaruan GUI lintas thread. Tangani newline, validasi, error dan UI thread dengan tepat."
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Mengapa pembaruan lblSuhu pada DataReceived menggunakan Invoke/BeginInvoke?",
+    "options": [
+      "Untuk mengubah baud rate.",
+      "Agar kontrol WinForms diperbarui pada UI thread.",
+      "Untuk melatih model ML.",
+      "Untuk menghapus CSV."
+    ],
+    "answer": 1,
+    "explanation": "Event serial berjalan di thread lain; kontrol WinForms harus diperbarui pada UI thread."
+  }
+}
