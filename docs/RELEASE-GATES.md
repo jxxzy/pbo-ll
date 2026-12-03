@@ -15,3 +15,5 @@ Added a Docker integration job for all 11 chapters, same-origin checks, path tra
 Bab 12: Windows cross-target compile in native CI; browser serial simulation E2E and Linux runner rejection. Actual Windows GUI and physical ESP32 remain manual gates. Original PDF upload pending; no claim of completed hardware validation.
 
 2026-12-03: first PR CI native and Docker passed, static tests 3/3 passed, browser failed on hidden sidebar link (job 143941673164). Regression test now targets the actual practice link; simulator CSV/threshold/stop tests expanded. Added Windows-native no-hardware self-test gate. Physical serial and original PDF upload remain unverified.
+
+Advanced Bab 12 gates: Windows WPF self-test, browser Web Serial mocked stream + demo/ML/CSV, Arduino compile matrix ESP32/ESP32-C3/ESP32-S3. No evidence of actual physical hardware or Windows 10/11 compatibility until manual UAT; PDF original remains pending if absent. See praktikum/bab-12/evidence/README.md.

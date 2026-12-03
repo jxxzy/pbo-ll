@@ -257,7 +257,7 @@ for (const lesson of lessons) {
     SOURCE_NOTICE: sourceNotice,
     SIDEBAR_NAV: renderSidebar(lessons, lesson.chapter),
     OBJECTIVES: lessonContent.objectives.map((objective) => `<li>${escapeHtml(objective)}</li>`).join(''),
-    LESSON_SECTIONS: sectionList + renderHardwareChecklist(lessonContent.hardwareTests),
+    LESSON_SECTIONS: sectionList + (lesson.chapter === 12 ? '<section class="lesson-section"><h2>ESP32 Live Lab</h2><p><a class="button button-primary" href="../playground/esp32.html">Web Serial, grafik real-time dan ML</a> <a class="button button-outline" href="../praktikum/bab-12/">Unduh WPF dan firmware sensor</a></p></section>' : '') + renderHardwareChecklist(lessonContent.hardwareTests),
     PRACTICE_TITLE: escapeHtml(lessonContent.practice.title),
     PRACTICE_STEPS: renderPracticeSteps(lessonContent.practice.steps),
     DELIVERABLE: escapeHtml(lessonContent.practice.deliverable),

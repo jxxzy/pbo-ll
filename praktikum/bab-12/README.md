@@ -29,3 +29,11 @@ Referensi resmi:
 - https://docs.arduino.cc/software/ide-v2/tutorials/getting-started/ide-v2-uploading-a-sketch/
 - https://docs.arduino.cc/software/ide-v2/tutorials/ide-v2-serial-monitor
 - https://learn.microsoft.com/en-us/dotnet/core/install/windows
+
+## Pengembangan lanjutan (di luar modul)
+
+- ESP32 Live Lab: `../../playground/esp32.html` — Web Serial lokal, demo, grafik 60 sampel, CSV dan regresi logistik sintetis. Pengguna memilih port sendiri. Browser tanpa Web Serial memakai demo atau aplikasi Windows.
+- WPF: `dotnet run --project wpf/GudangMonitorWpf.csproj` (.NET 8 Windows). Jangan jalankan WinForms dan WPF pada COM yang sama.
+- Sensor DS18B20: putuskan daya, gunakan VDD 3V3, GND, DQ ke GPIO4 contoh board klasik dan resistor 4.7 kΩ DQ ke 3V3. Periksa pinout masing-masing board dan sensor. Instal OneWire dan DallasTemperature melalui Library Manager, upload esp32_sensor/esp32_sensor.ino. Nilai bukan pengukuran tervalidasi sebelum dibandingkan dengan termometer referensi; sensor terputus ditolak. Lihat https://make.cs.umass.edu/uc/ds18b20.html dan https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API .
+- ML: training sintetis terpisah dari holdout, label contoh 40°C. Bukan model keselamatan, tidak ada klaim akurasi pada data riil.
+- Bukti hardware: simpan dalam folder evidence hanya jika benar-benar dilakukan dan sudah menghapus data pribadi. Template dan matriks bukan hasil nyata.

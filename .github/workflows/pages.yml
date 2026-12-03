@@ -42,6 +42,40 @@ jobs:
           $process = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $report + '"')) -PassThru -Wait
           if (Test-Path $report) { Get-Content $report }
           if ($process.ExitCode -ne 0 -or !(Test-Path $report) -or !(Get-Content $report -Raw).StartsWith('PASS:')) { exit 1 }
+      - name: Build and self-test WPF without hardware
+        shell: pwsh
+        run: |
+          dotnet build praktikum/bab-12/wpf/GudangMonitorWpf.csproj --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Resolve-Path 'praktikum/bab-12/wpf/bin/Debug/net8.0-windows/GudangMonitorWpf.exe'
+          $report = Join-Path $env:RUNNER_TEMP 'wpf-selftest.txt'
+          $process = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $report + '"')) -PassThru -Wait
+          if (Test-Path $report) { Get-Content $report }
+          if ($process.ExitCode -ne 0 -or !(Test-Path $report) -or !(Get-Content $report -Raw).StartsWith('PASS:')) { exit 1 }
+  esp32-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [esp32, esp32c3, esp32s3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 core and sensor libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.5
+          arduino-cli lib install "OneWire@2.3.8" "DallasTemperature@4.0.5"
+      - name: Compile baseline, UAT and sensor sketches (not hardware)
+        run: |
+          for sketch in esp32 esp32_uat esp32_sensor; do
+            arduino-cli compile --fqbn esp32:esp32:${{ matrix.board }} "praktikum/bab-12/$sketch"
+          done
   docker:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -95,7 +129,7 @@ jobs:
           path: dist
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [native, windows-desktop, docker, build]
+    needs: [native, windows-desktop, esp32-compile, docker, build]
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
