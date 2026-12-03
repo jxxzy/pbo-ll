@@ -59,8 +59,13 @@ def main():
     bank = {str(n):chapter_pdf(n) for n in range(1,12)}
     # Exact choices transcribed from the supplied Bab 12 module until the original PDF is uploaded.
     if (ROOT / 'Materi/bab12.pdf').is_file():
-        EXPECTED.append((2,1)) if len(EXPECTED)==11 else None
-        bank['12'] = chapter_pdf(12)
+        if len(EXPECTED) == 11:
+            EXPECTED.append((2,1))
+        extracted = chapter_pdf(12)
+        transcribed = json.loads((ROOT / 'content/chapters/assessment-12.json').read_text(encoding='utf-8'))
+        if extracted != transcribed:
+            raise ValueError('Bab 12 PDF assessment differs from verified transcription')
+        bank['12'] = extracted
     else:
         bank['12'] = json.loads((ROOT / 'content/chapters/assessment-12.json').read_text(encoding='utf-8'))
     count = sum(len(v) for ch in bank.values() for v in ch.values())

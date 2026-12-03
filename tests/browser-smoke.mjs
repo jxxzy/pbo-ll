@@ -16,7 +16,7 @@ try{
   const expected=['Karton','Validasi berhasil','Biskuit','Risiko:','Dictionary:','Kode barang sudah digunakan','Pemindai Barcode'];
   for(let chapter=1;chapter<=12;chapter++){
     await page.goto(host+'/bab-'+chapter+'/',{waitUntil:'domcontentloaded'});
-    await page.locator('a[href*="playground/?bab="]').first().waitFor();
+    await page.locator('.practice-download a[href*="playground/?bab="]').waitFor({state:'attached'});
   }
   await page.goto(host+'/');
   await page.locator('#academy-chapters details').first().waitFor();
@@ -71,7 +71,10 @@ try{
   assert.match(await page.locator('#serial-value').textContent(),/NORMAL/);
   await page.fill('#serial-temp','40');await page.click('#serial-send');assert.match(await page.locator('#serial-value').textContent(),/BAHAYA/);
   await page.click('#serial-invalid');assert.match(await page.locator('#serial-count').textContent(),/2 baris/);
-  const [csv]=await Promise.all([page.waitForEvent('download'),page.click('#serial-export')]);assert.equal(csv.suggestedFilename(),'data_suhu_simulasi.csv');
+  await page.click('#serial-log');await page.click('#serial-send');assert.match(await page.locator('#serial-count').textContent(),/2 baris/);
+  await page.click('#serial-auto');await page.waitForTimeout(2100);await page.click('#serial-auto');
+  assert.match(await page.locator('#serial-count').textContent(),/2 baris/);
+  const [csv]=await Promise.all([page.waitForEvent('download'),page.click('#serial-export')]);assert.equal(csv.suggestedFilename(),'data_suhu_simulasi.csv');const csvContent=await readFile(await csv.path(),'utf8');assert.match(csvContent,/timestamp,suhu_celsius,label,ambang_celsius,sumber/);assert.match(csvContent,/36\.2,normal,40,simulasi/);assert.match(csvContent,/40\.0,bahaya,40,simulasi/);
   await page.click('#serial-connect');await page.selectOption('#serial-baud','115200');await page.click('#serial-connect');await page.click('#serial-send');assert.match(await page.locator('#serial-status').textContent(),/Baud tidak cocok/);
   await page.click('#serial-connect');await page.click('#stop');console.log('PASS browser serial simulator Bab 12');
   await page.setViewportSize({width:390,height:844});await page.reload();

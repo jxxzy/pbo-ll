@@ -7,10 +7,26 @@ namespace GudangMonitorApp;
 internal static class Program
 {
     [STAThread]
-    static void Main()
+    static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        if (args.Length == 2 && args[0] == "--self-test")
+        {
+            try
+            {
+                using var form = new MonitorForm();
+                form.SelfTest();
+                File.WriteAllText(args[1], "PASS: WinForms controls, simulated input, validation, threshold and CSV");
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(args[1], "FAIL: " + ex);
+                return 1;
+            }
+        }
         Application.Run(new MonitorForm());
+        return 0;
     }
 }
 
@@ -54,7 +70,9 @@ public sealed class MonitorForm : Form
     {
         if (serial != null) return;
         cmbPort.Items.Clear();
-        cmbPort.Items.AddRange(SerialPort.GetPortNames().OrderBy(x => x).ToArray());
+        try { cmbPort.Items.AddRange(SerialPort.GetPortNames().OrderBy(x => x).ToArray()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        { lblStatus.Text = "Gagal mendeteksi COM: " + ex.Message; return; }
         if (cmbPort.Items.Count > 0) cmbPort.SelectedIndex = 0;
         else lblStatus.Text = simulation.Enabled ? "Simulasi aktif" : "Tidak ada COM port; gunakan simulasi atau sambungkan ESP32.";
     }
@@ -143,16 +161,44 @@ public sealed class MonitorForm : Form
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { lblStatus.Text = "Gagal membuat CSV: " + ex.Message; }
     }
 
+    internal void SelfTest()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "pbo12-" + Guid.NewGuid() + ".csv");
+        try
+        {
+            File.WriteAllText(path, "timestamp,suhu_celsius,label,ambang_celsius,sumber\r\n");
+            csvPath = path;
+            ReceiveLine("Suhu: 36.2", "simulasi");
+            if (!lblSuhu.Text.Contains("36.2") || !lblStatus.Text.Contains("normal")) throw new Exception("Normal sample failed");
+            ReceiveLine("Suhu: 39.99", "simulasi");
+            if (!lblStatus.Text.Contains("normal")) throw new Exception("Precision sample failed");
+            ReceiveLine("Suhu: 40", "simulasi");
+            if (!lblStatus.Text.Contains("bahaya")) throw new Exception("Boundary failed");
+            foreach (string invalid in new[] { "bad", "Suhu: NaN", "Suhu: 999", "Suhu: 36,2", "Suhu: " })
+                ReceiveLine(invalid, "simulasi");
+            var lines = File.ReadAllLines(path);
+            if (lines.Length != 4 || !lines[1].Contains(",36.2,normal,40,simulasi") || !lines[2].Contains(",39.99,normal,40,simulasi") || !lines[3].Contains(",40,bahaya,40,simulasi"))
+                throw new Exception("CSV or invalid data validation failed");
+            ToggleSimulation();
+            if (!simulation.Enabled) throw new Exception("Simulation did not start");
+            ToggleSimulation();
+            if (simulation.Enabled) throw new Exception("Simulation did not stop");
+            CloseSerial();
+            if (lblSuhu.Text != "-- °C") throw new Exception("Disconnect reset failed");
+        }
+        finally { simulation.Stop(); csvPath = null; File.Delete(path); }
+    }
+
     private void ReceiveLine(string line, string source)
     {
         if (!line.StartsWith("Suhu:", StringComparison.OrdinalIgnoreCase) ||
             !double.TryParse(line[5..].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ||
-            !double.IsFinite(value))
+            !double.IsFinite(value) || value < -50 || value > 150)
         {
             lblStatus.Text = "Format tidak valid: " + line;
             return;
         }
-        string temperature = value.ToString("F1", CultureInfo.InvariantCulture);
+        string temperature = value.ToString("G", CultureInfo.InvariantCulture);
         string label = value >= (double)threshold.Value ? "bahaya" : "normal";
         string timestamp = DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture);
         lblSuhu.Text = temperature + " °C";

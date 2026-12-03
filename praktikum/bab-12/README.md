@@ -14,3 +14,5 @@ Format serial: `Suhu: 36.2\n`. Event DataReceived membaca potongan data; pemrose
 Browser: buka ../../playground/?bab=12; simulator virtual bukan kompilasi C# atau koneksi ESP32 fisik.
 
 Laporan: lampirkan hasil nyata screenshot GUI, contoh CSV, pengujian dengan/ tanpa ESP32, kesimpulan dan keterbatasan. Jangan mengklaim pengukuran fisik jika menggunakan simulasi.
+
+Validasi tambahan menerima rentang contoh -50 sampai 150°C dan menyimpan presisi numerik agar label CSV konsisten. Uji tanpa hardware pada Windows: `dotnet build` lalu jalankan executable dengan `--self-test <path-hasil.txt>`; tidak menguji UART fisik. Dataset browser tetap tersimpan dalam memori selama tab terbuka (ekspor sebelum reload).

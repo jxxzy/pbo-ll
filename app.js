@@ -43,6 +43,9 @@ const completed = loadProgress();
 
 function updateOverview() {
   const availableCount = lessons.filter((lesson) => !lesson.unavailable).length;
+  const pdfCount = lessons.filter(lesson => lesson.file && !lesson.unavailable).length;
+  const pdfStatus = document.querySelector('#pdf-count');
+  if (pdfStatus) pdfStatus.textContent = pdfCount + ' dari ' + availableCount + ' PDF modul tersedia';
   const doneCount = completed.size;
   const percentage = availableCount ? Math.round((doneCount / availableCount) * 100) : 0;
   document.querySelector('#progress-label').textContent = `${percentage}%`;

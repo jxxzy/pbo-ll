@@ -159,7 +159,7 @@ function runBrowser(){
   }catch(e){endBrowser('Compiler tidak tersedia',e.message);}
 }
 $('run').onclick=async()=>{
-  if(canSerial()){closeWebLab();webLab=window.PBOSerialLab.open($('web-lab'),()=>recordPractice('Simulator serial sintetis'));$('state').textContent='Simulator serial aktif (bukan WinForms asli)';$('output').textContent='Data virtual 9600 baud. Jalankan project WinForms pada Windows untuk COM fisik.';controls();return;}
+  if(canSerial()){if(webLab){$('web-lab').scrollIntoView({block:'nearest'});return;}closeWebLab();webLab=window.PBOSerialLab.open($('web-lab'),()=>recordPractice('Simulator serial sintetis'));$('state').textContent='Simulator serial aktif (bukan WinForms asli)';$('output').textContent='Data virtual 9600 baud. Jalankan project WinForms pada Windows untuk COM fisik.';controls();return;}
   if(!connected&&canBrowser()){runBrowser();return;}
   if(!connected&&canWebLab()){
     closeWebLab();busy=true;controls();
@@ -169,7 +169,7 @@ $('run').onclick=async()=>{
   try{await request('run',{chapter:current.chapter,files:sources,stdin:$('stdin').value});await poll(g);}
   catch(e){busy=false;$('state').textContent='Gagal';$('output').textContent=e.message;controls();}
 };
-$('stop').onclick=async()=>{if(webLab){closeWebLab();$('state').textContent='Lab web ditutup';$('response').textContent='Buka lab lagi untuk memulai.';controls();return;}if(browserWorker){endBrowser('Dihentikan','Eksekusi browser dihentikan.');return;}try{await request('stop',{});}catch(e){$('state').textContent=e.message;}};
+$('stop').onclick=async()=>{if(webLab){closeWebLab();$('state').textContent=canSerial()?'Simulator ditutup; dataset disimpan pada sesi browser':'Lab web ditutup';$('response').textContent='Buka lab lagi untuk memulai.';controls();return;}if(browserWorker){endBrowser('Dihentikan','Eksekusi browser dihentikan.');return;}try{await request('stop',{});}catch(e){$('state').textContent=e.message;}};
 $('send').onclick=async()=>{try{const method=$('method').value;const payload={method,path:$('endpoint').value,body:['POST','PUT'].includes(method)?$('body').value:undefined};
   const started=performance.now();const result=webLab?webLab.request(payload):await request('api',payload);
   $('api-time').textContent=Math.round(performance.now()-started)+' ms';
