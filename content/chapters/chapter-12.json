@@ -86,6 +86,134 @@
         "Uji logging start/stop, header CSV, dan label di bawah serta tepat pada ambang.",
         "Dokumentasikan screenshot nyata, tabel hasil, kendala, kesimpulan."
       ]
+    },
+    {
+      "title": "Praktik fisik 1 — Alat dan alur koneksi",
+      "body": "Gunakan board ESP32 fisik untuk menguji jalur USB/UART. Sketch asli modul mengirim suhu sintetis 36.2°C, bukan hasil sensor; sensor eksternal tidak diperlukan untuk tahap ini.",
+      "bullets": [
+        "PC Windows 10/11, board development ESP32, kabel USB data sesuai konektor, Arduino IDE 2, .NET 8 SDK.",
+        "Visual Studio 2022 dengan workload .NET desktop development opsional bila menggunakan CLI.",
+        "Hubungkan board development langsung ke USB PC; tidak perlu jumper atau catu daya tambahan. Jangan menghubungkan 5 V ke GPIO 3,3 V.",
+        "Catat model board, versi core ESP32, Windows, SDK, jenis USB dan COM."
+      ],
+      "codeTitle": "Alur pengujian",
+      "code": [
+        "ESP32 fisik → USB/UART → COM Windows",
+        "→ SerialPort 9600 (8N1) → WinForms → CSV"
+      ],
+      "note": "COM3 hanya contoh; gunakan port aktual."
+    },
+    {
+      "title": "Praktik fisik 2 — Instal Arduino IDE dan core ESP32",
+      "body": "Unduh Arduino IDE 2 dari arduino.cc/en/software. Buka File → Preferences, tambahkan URL paket stabil Espressif pada Additional Boards Manager URLs. Buka Tools → Board → Boards Manager, cari esp32 by Espressif Systems, instal paket stabil yang mendukung board.",
+      "bullets": [
+        "Pilih board sesuai label. ESP32 Dev Module merupakan contoh untuk banyak DevKit ESP32 klasik, bukan otomatis untuk C3/S3/S2.",
+        "Untuk native USB, gunakan konektor data dan konfigurasi USB CDC On Boot sesuai dokumentasi board apabila diperlukan.",
+        "Baud upload berbeda dari baud komunikasi 9600."
+      ],
+      "codeTitle": "Additional Boards Manager URLs",
+      "code": [
+        "https://espressif.github.io/arduino-esp32/package_esp32_index.json"
+      ]
+    },
+    {
+      "title": "Praktik fisik 3 — Deteksi COM Windows",
+      "body": "Buka Device Manager melalui Win+X. Catat Ports (COM & LPT) sebelum dan sesudah board disambungkan; port baru adalah kandidat perangkat.",
+      "bullets": [
+        "Jika COM tidak muncul, coba kabel data lain dan port USB langsung. Periksa Other devices dan Hardware IDs.",
+        "Jika perlu, instal driver produsen bridge yang benar: CP210x (Silicon Labs), CH340/CH341 (WCH), atau sesuai board. Native USB bisa berbeda.",
+        "Jika ada beberapa port, identifikasi port upload dan port aplikasi sesuai board. Nomor COM dapat berubah sesudah flashing."
+      ],
+      "codeTitle": "PowerShell",
+      "code": [
+        "[System.IO.Ports.SerialPort]::GetPortNames()",
+        "Get-PnpDevice -PresentOnly -Class Ports | Format-Table Status,FriendlyName,InstanceId"
+      ]
+    },
+    {
+      "title": "Praktik fisik 4 — Upload firmware dan Serial Monitor",
+      "body": "Unduh esp32/esp32.ino dari file praktikum, buka di Arduino IDE, pilih board dan COM yang benar, klik Verify lalu Upload. Tunggu board restart.",
+      "bullets": [
+        "Tutup aplikasi lain yang memakai COM sebelum upload.",
+        "Jika ESP32 klasik gagal masuk mode upload otomatis, ikuti prosedur BOOT/EN dari dokumentasi board; tidak semua varian sama.",
+        "Jika gagal, baca error pertama, cek kabel/board/port, coba upload speed lebih rendah jika tersedia.",
+        "Buka Tools → Serial Monitor, pilih 9600 baud. Tunggu data setiap sekitar dua detik."
+      ],
+      "codeTitle": "Output yang diharapkan, bukan bukti pengujian",
+      "code": [
+        "Suhu: 36.2",
+        "Suhu: 36.2",
+        "Suhu: 36.2"
+      ],
+      "note": "Tutup Serial Monitor sebelum WinForms Connect."
+    },
+    {
+      "title": "Praktik fisik 5 — Build dan run WinForms di Windows",
+      "body": "Buka C# Studio Bab 12, Export ZIP, ekstrak lalu buka PowerShell pada folder PraktikumBab12.csproj. Instal SDK resmi .NET 8 bila belum tersedia.",
+      "bullets": [
+        "Alternatif Visual Studio: Open a project or solution, pilih PraktikumBab12.csproj, Build, Start.",
+        "Jika dotnet tidak ditemukan, buka ulang terminal dan periksa SDK.",
+        "NuGet System.IO.Ports dipulihkan lewat restore. Linux Docker dan browser tidak menjalankan WinForms asli."
+      ],
+      "codeTitle": "PowerShell",
+      "code": [
+        "winget install --id Microsoft.DotNet.SDK.8 -e",
+        "dotnet --list-sdks",
+        "dotnet restore PraktikumBab12.csproj",
+        "dotnet build PraktikumBab12.csproj",
+        "dotnet run --project PraktikumBab12.csproj"
+      ]
+    },
+    {
+      "title": "Praktik fisik 6 — Connect, monitoring dan CSV",
+      "body": "Tutup Serial Monitor, biarkan ESP32 tersambung. Di GudangMonitorApp klik Refresh COM, pilih COM aktual, klik Connect. Tunggu suhu dan log.",
+      "bullets": [
+        "Jangan klik Simulasi untuk uji board fisik. Atur ambang contoh 40°C; 36.2 harus normal.",
+        "Klik Start Logging, simpan data_suhu_baseline.csv di folder praktikum. Tunggu sedikitnya 10 baris valid, klik Stop Logging lalu Disconnect.",
+        "Periksa header, timestamp, suhu, label, ambang dan sumber serial. CSV tidak boleh bertambah setelah Stop Logging.",
+        "Sumber serial berarti data tiba melalui port fisik, bukan otomatis pengukuran sensor."
+      ],
+      "codeTitle": "PowerShell",
+      "code": [
+        "Get-Content .\\data_suhu_baseline.csv -TotalCount 6",
+        "$rows = Import-Csv .\\data_suhu_baseline.csv",
+        "$rows.Count",
+        "$rows | Group-Object label,sumber | Select-Object Name,Count"
+      ]
+    },
+    {
+      "title": "Praktik fisik 7 — Uji batas, error dan pemulihan",
+      "body": "Gunakan firmware tambahan esp32_uat/esp32_uat.ino untuk mengirim variasi sintetis melalui board fisik. Disconnect WinForms sebelum upload; tutup Serial Monitor sebelum menyambung kembali. Setelah UAT, upload kembali sketch asli.",
+      "bullets": [
+        "Pada ambang 40°C, 36.2 dan 39.99 normal; 40 dan 41.5 bahaya. BAD, NaN dan 999 harus ditolak dan tidak masuk CSV.",
+        "Uji mismatch baud pada USB-UART dengan sementara mengubah Serial.begin(9600) menjadi Serial.begin(115200), upload, amati data tidak valid/tidak terbaca, lalu pulihkan 9600. Native USB CDC dapat mengabaikan baud; tandai N/A jika tidak berlaku.",
+        "Uji COM sibuk dengan Serial Monitor terbuka; koneksi harus gagal terkendali. Tutup monitor dan coba ulang.",
+        "Cabut kabel saat aktif. Amati pembaruan berhenti; bila disconnect tidak terdeteksi otomatis, klik Disconnect, sambungkan ulang, Refresh COM, Connect. Jangan klaim auto-reconnect.",
+        "Uji Stop Logging dan buka ulang port setelah aplikasi ditutup."
+      ],
+      "codeTitle": "Contoh ekspektasi UAT",
+      "code": [
+        "Suhu: 36.2 → normal",
+        "Suhu: 39.99 → normal",
+        "Suhu: 40 → bahaya",
+        "Suhu: 41.5 → bahaya",
+        "BAD → ditolak",
+        "Suhu: NaN → ditolak",
+        "Suhu: 999 → ditolak"
+      ]
+    },
+    {
+      "title": "Praktik fisik 8 — Troubleshooting dan laporan",
+      "body": "Diagnosis berurutan dari kabel, driver, firmware, COM, aplikasi hingga CSV. Isi checklist hanya berdasarkan bukti yang benar-benar diperoleh.",
+      "bullets": [
+        "COM tidak muncul: cek kabel data, port USB, driver dan konektor board.",
+        "Upload gagal: cek tipe board, port, program pemakai COM, dan panduan BOOT/EN yang sesuai.",
+        "Access denied: tutup aplikasi serial lain dan coba Connect lagi.",
+        "Suhu kosong: cek port, baud 9600, firmware aktif, format Suhu: angka dan newline.",
+        "CSV kosong: cek Start Logging, izin tulis folder, dan data valid.",
+        "Lampirkan foto board, screenshot Device Manager, upload, Serial Monitor, GUI, CSV asli, hasil PASS/FAIL/N/A dan kesimpulan.",
+        "Sensor suhu sebenarnya memerlukan pemilihan sensor, wiring, library, kalibrasi serta ambang sesuai kebutuhan. Modul tidak menetapkan sensor tertentu; jangan klaim akurasi sensor dari data sintetis."
+      ]
     }
   ],
   "practice": {
@@ -96,9 +224,10 @@
       "Isi daftar port pada Form Load dengan SerialPort.GetPortNames(), pilih port pertama jika tersedia.",
       "Hubungkan pada baud 9600, tangani DataReceived dan update UI dengan Invoke/BeginInvoke.",
       "Upload sketch ESP32; tutup Serial Monitor, pilih COM, Connect, amati data tiap dua detik.",
-      "Aktifkan logging CSV, validasi format dan catat hasil; uji simulasi tanpa ESP32 bila belum punya perangkat."
+      "Aktifkan logging CSV, validasi format dan catat hasil; uji simulasi tanpa ESP32 bila belum punya perangkat.",
+      "Ikuti tutorial praktik fisik 1–8, jalankan firmware UAT dan isi checklist pengujian perangkat."
     ],
-    "deliverable": "Project WinForms Windows, sketch ESP32, CSV contoh hasil pengujian nyata/simulasi berlabel, dan laporan.",
+    "deliverable": "Project WinForms Windows, sketch ESP32, CSV contoh hasil pengujian nyata/simulasi berlabel, dan laporan. Sertakan checklist UAT fisik dan bukti pengujian aktual.",
     "solutions": [
       {
         "title": "Project WinForms lengkap",
@@ -397,5 +526,72 @@
     ],
     "answer": 1,
     "explanation": "Event serial berjalan di thread lain; kontrol WinForms harus diperbarui pada UI thread."
-  }
+  },
+  "hardwareTests": [
+    {
+      "id": "board",
+      "title": "Identifikasi board dan COM",
+      "expected": "Board dan port terdeteksi; catat model dan COM."
+    },
+    {
+      "id": "upload",
+      "title": "Upload sketch asli",
+      "expected": "Upload berhasil tanpa error."
+    },
+    {
+      "id": "monitor",
+      "title": "Serial Monitor 9600",
+      "expected": "Suhu: 36.2 muncul sekitar setiap dua detik."
+    },
+    {
+      "id": "connect",
+      "title": "Connect WinForms",
+      "expected": "Data serial muncul tanpa crash."
+    },
+    {
+      "id": "baseline",
+      "title": "Logging baseline",
+      "expected": "Minimal 10 baris valid; header dan sumber serial benar."
+    },
+    {
+      "id": "stop",
+      "title": "Stop Logging",
+      "expected": "CSV tidak bertambah."
+    },
+    {
+      "id": "boundary",
+      "title": "Batas klasifikasi",
+      "expected": "36.2/39.99 normal; 40/41.5 bahaya."
+    },
+    {
+      "id": "invalid",
+      "title": "Data invalid",
+      "expected": "BAD, NaN, 999 ditolak dan tidak masuk CSV."
+    },
+    {
+      "id": "busy",
+      "title": "COM sibuk",
+      "expected": "Gagal terkendali dan pulih saat port bebas."
+    },
+    {
+      "id": "baud",
+      "title": "Baud mismatch",
+      "expected": "USB-UART gagal terbaca/valid, pulih pada 9600; native USB CDC bisa N/A."
+    },
+    {
+      "id": "disconnect",
+      "title": "Cabut dan sambung ulang",
+      "expected": "Data berhenti; Disconnect/Refresh/Connect memulihkan data."
+    },
+    {
+      "id": "close",
+      "title": "Penutupan aplikasi",
+      "expected": "COM dapat dibuka ulang."
+    },
+    {
+      "id": "report",
+      "title": "Bukti laporan",
+      "expected": "Foto, screenshot, CSV dan batasan tersedia."
+    }
+  ]
 }

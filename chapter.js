@@ -288,3 +288,18 @@ async function initScoredTests(){
   }catch(e){root.textContent='Bank soal tidak dapat dimuat: '+e.message;}
 }
 void initScoredTests();
+
+function initHardwareChecklist(){
+  const root=document.querySelector('#hardware-checklist');if(!root)return;
+  const fields=['hardware-board','hardware-port','hardware-env'].map(id=>document.getElementById(id));
+  const cases=[...root.querySelectorAll('.hardware-case')],key='pbo-hardware-uat-v1:12';
+  let old={};try{old=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{}
+  for(const field of fields)if(typeof old[field.id]==='string')field.value=old[field.id];
+  for(const item of cases){const prev=old.cases?.[item.dataset.testId];if(!prev)continue;if(['','PASS','FAIL','N/A'].includes(prev.status))item.querySelector('.hardware-status').value=prev.status;if(typeof prev.notes==='string')item.querySelector('.hardware-notes').value=prev.notes;}
+  const snapshot=()=>({...Object.fromEntries(fields.map(el=>[el.id,el.value])),cases:Object.fromEntries(cases.map(el=>[el.dataset.testId,{status:el.querySelector('.hardware-status').value,notes:el.querySelector('.hardware-notes').value}]))});
+  function update(){const data=snapshot(),values=Object.values(data.cases),count=s=>values.filter(v=>v.status===s).length;let suffix='';try{localStorage.setItem(key,JSON.stringify(data));}catch{suffix=' · Penyimpanan lokal tidak tersedia; unduh laporan.';}document.getElementById('hardware-summary').textContent=count('PASS')+' PASS · '+count('FAIL')+' FAIL · '+count('N/A')+' N/A · '+count('')+' belum diuji'+suffix;}
+  root.addEventListener('input',update);root.addEventListener('change',update);
+  document.getElementById('hardware-reset').onclick=()=>{if(!confirm('Reset seluruh checklist UAT pada browser ini?'))return;for(const field of fields)field.value='';for(const item of cases){item.querySelector('.hardware-status').value='';item.querySelector('.hardware-notes').value='';}update();};
+  document.getElementById('hardware-export').onclick=()=>{const data=snapshot(),lines=['LAPORAN UAT ESP32 FISIK - BAB 12','Ekspor: '+new Date().toISOString(),'Board/core: '+data['hardware-board'],'COM/USB: '+data['hardware-port'],'Windows/.NET: '+data['hardware-env'],'Hasil diisi pengguna, bukan verifikasi otomatis; firmware bawaan sintetis.',''];for(const item of cases){const v=data.cases[item.dataset.testId];lines.push(item.querySelector('legend').textContent,'Ekspektasi: '+item.querySelector('.hardware-expected').textContent,'Status: '+(v.status||'Belum diuji'),'Hasil/bukti: '+(v.notes||'-'),'');}const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='laporan-uat-esp32.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};update();
+}
+initHardwareChecklist();

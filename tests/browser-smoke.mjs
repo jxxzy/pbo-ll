@@ -18,6 +18,20 @@ try{
     await page.goto(host+'/bab-'+chapter+'/',{waitUntil:'domcontentloaded'});
     await page.locator('.practice-download a[href*="playground/?bab="]').waitFor({state:'attached'});
   }
+  await page.goto(host+'/bab-12/');
+  await page.fill('#hardware-board','CI test board');
+  await page.selectOption('[data-test-id="board"] select','PASS');
+  await page.fill('[data-test-id="board"] textarea','CI synthetic UI check, not physical test');
+  await page.reload();
+  assert.equal(await page.inputValue('#hardware-board'),'CI test board');
+  assert.equal(await page.inputValue('[data-test-id="board"] select'),'PASS');
+  assert.match(await page.locator('#hardware-summary').textContent(),/1 PASS/);
+  const [uat]=await Promise.all([page.waitForEvent('download'),page.click('#hardware-export')]);
+  assert.equal(uat.suggestedFilename(),'laporan-uat-esp32.txt');
+  assert.match(await readFile(await uat.path(),'utf8'),/CI synthetic UI check/);
+  page.once('dialog',d=>d.accept());await page.click('#hardware-reset');
+  assert.match(await page.locator('#hardware-summary').textContent(),/13 belum diuji/);
+  console.log('PASS hardware checklist UI persistence and export');
   await page.goto(host+'/');
   await page.locator('#academy-chapters details').first().waitFor();
   assert.equal(await page.locator('#academy-chapters details').count(),12);

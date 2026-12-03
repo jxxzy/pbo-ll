@@ -31,6 +31,11 @@ function renderSection(section, index, chapter) {
   return `<section class="lesson-section motion-item" data-motion="${motion}" id="topik-${index + 1}"><p class="eyebrow">${String(index + 1).padStart(2, '0')} · MATERI</p><h2>${escapeHtml(section.title)}</h2><p>${escapeHtml(section.body)}</p>${bullets}${code}${note}</section>`;
 }
 
+function renderHardwareChecklist(tests) {
+  if (!Array.isArray(tests) || !tests.length) return '';
+  const cases = tests.map((t,i) => '<fieldset class="recall-box hardware-case" data-test-id="'+escapeHtml(t.id)+'"><legend>'+ (i+1)+'. '+escapeHtml(t.title)+'</legend><p class="hardware-expected">'+escapeHtml(t.expected)+'</p><label>Status <select class="hardware-status"><option value="">Belum diuji</option><option>PASS</option><option>FAIL</option><option>N/A</option></select></label><label>Hasil aktual / bukti / alasan N/A <textarea class="hardware-notes" rows="2" maxlength="1000"></textarea></label></fieldset>').join('');
+  return '<section id="hardware-checklist" class="lesson-section"><p class="eyebrow">UAT ESP32 FISIK</p><h2>Checklist pengujian perangkat</h2><p>Isi dari pengujian yang benar-benar dilakukan. Data disimpan lokal pada browser.</p><div class="recall-box"><label>Board dan versi core <input id="hardware-board" maxlength="120"></label><label>COM / jenis USB <input id="hardware-port" maxlength="120"></label><label>Windows / SDK <input id="hardware-env" maxlength="120"></label></div>'+cases+'<p id="hardware-summary" role="status">Belum diuji.</p><button class="button button-primary" type="button" id="hardware-export">Unduh laporan UAT</button> <button class="button button-outline" type="button" id="hardware-reset">Reset checklist</button><p><a href="../praktikum/bab-12/esp32_uat/esp32_uat.ino" download>Unduh sketch UAT</a> · <a href="../praktikum/bab-12/LAPORAN-UAT-ESP32.md" download>Template laporan</a></p><h3>Referensi resmi</h3><ul class="lesson-bullets"><li><a href="https://www.arduino.cc/en/software">Arduino IDE</a></li><li><a href="https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html">Instalasi core ESP32</a></li><li><a href="https://docs.espressif.com/projects/arduino-esp32/en/latest/guides/tools_menu.html">Board dan USB CDC</a></li><li><a href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/establish-serial-connection.html">COM dan driver</a></li><li><a href="https://docs.arduino.cc/software/ide-v2/tutorials/getting-started/ide-v2-uploading-a-sketch/">Upload sketch</a></li><li><a href="https://docs.arduino.cc/software/ide-v2/tutorials/ide-v2-serial-monitor">Serial Monitor</a></li><li><a href="https://learn.microsoft.com/en-us/dotnet/core/install/windows">.NET SDK Windows</a></li></ul></section>';
+}
 function renderSolution(solutions = []) {
   if (!solutions.length) return '';
   return `<details class="solution-details" id="solusi-praktikum"><summary>Lihat contoh penyelesaian praktikum</summary><div class="solution-content">${solutions.map((solution) => `<section><h3>${escapeHtml(solution.title)}</h3><p>${escapeHtml(solution.explanation)}</p>${renderCode(solution.codeTitle, solution.code)}</section>`).join('')}</div></details>`;
@@ -252,7 +257,7 @@ for (const lesson of lessons) {
     SOURCE_NOTICE: sourceNotice,
     SIDEBAR_NAV: renderSidebar(lessons, lesson.chapter),
     OBJECTIVES: lessonContent.objectives.map((objective) => `<li>${escapeHtml(objective)}</li>`).join(''),
-    LESSON_SECTIONS: sectionList,
+    LESSON_SECTIONS: sectionList + renderHardwareChecklist(lessonContent.hardwareTests),
     PRACTICE_TITLE: escapeHtml(lessonContent.practice.title),
     PRACTICE_STEPS: renderPracticeSteps(lessonContent.practice.steps),
     DELIVERABLE: escapeHtml(lessonContent.practice.deliverable),
@@ -263,7 +268,7 @@ for (const lesson of lessons) {
     EXPLANATION: escapeHtml(quiz.explanation),
     QUESTION: escapeHtml(quiz.question),
     QUIZ_OPTIONS: renderQuizOptions(quiz.options),
-    TOC_ITEMS: `${toc}<a href="#praktikum">Langkah praktikum</a><a href="#solusi-praktikum">Contoh penyelesaian</a><a href="#pembahasan-soal">Pembahasan soal</a><a href="#cek-pemahaman">Cek pemahaman</a>`,
+    TOC_ITEMS: `${toc}${lessonContent.hardwareTests?.length ? '<a href="#hardware-checklist">Checklist UAT fisik</a>' : ''}<a href="#praktikum">Langkah praktikum</a><a href="#solusi-praktikum">Contoh penyelesaian</a><a href="#pembahasan-soal">Pembahasan soal</a><a href="#cek-pemahaman">Cek pemahaman</a>`,
     PDF_HERO_LINK: pdfHeroLink,
     PDF_SIDEBAR_LINK: pdfSidebarLink,
     PREVIOUS_LINK: previousLink,

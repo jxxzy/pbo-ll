@@ -30,3 +30,5 @@ test('native Bab 11 dashboard and health assets are present',async()=>{
 });
 
 test('Bab 12 has Windows project, ESP32 and simulator assets',async()=>{assert.match(await read('dist/praktikum/bab-12/PraktikumBab12.csproj'),/net8\.0-windows/);assert.match(await read('dist/praktikum/bab-12/esp32/esp32.ino'),/Serial\.begin\(9600\)/);assert.match(await read('dist/playground/serial-lab.js'),/PBOSerialLab/);const bank=JSON.parse(await read('content/chapters/assessment-12.json'));assert.deepEqual(bank.pretest.map(x=>x.answer),[1,2]);assert.deepEqual(bank.posttest.map(x=>x.answer),[2]);});
+
+test('Bab 12 physical ESP32 guide and checklist',async()=>{const page=await read('dist/bab-12/index.html');assert.match(page,/Praktik fisik 8/);assert.match(page,/id="hardware-checklist"/);assert.equal((page.match(/class="recall-box hardware-case"/g)||[]).length,13);assert.match(await read('dist/praktikum/bab-12/esp32_uat/esp32_uat.ino'),/Suhu: 39\.99/);assert.ok(await exists('dist/praktikum/bab-12/LAPORAN-UAT-ESP32.md'));assert.doesNotMatch(await read('dist/bab-11/index.html'),/id="hardware-checklist"/);});
