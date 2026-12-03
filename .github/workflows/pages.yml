@@ -52,6 +52,16 @@ jobs:
           $process = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $report + '"')) -PassThru -Wait
           if (Test-Path $report) { Get-Content $report }
           if ($process.ExitCode -ne 0 -or !(Test-Path $report) -or !(Get-Content $report -Raw).StartsWith('PASS:')) { exit 1 }
+      - name: Build and self-test imported VS Code WinForms
+        shell: pwsh
+        run: |
+          dotnet build praktikum/bab-12/vscode/GudangMonitorApp/GudangMonitorApp.csproj --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Resolve-Path 'praktikum/bab-12/vscode/GudangMonitorApp/bin/Debug/net8.0-windows/GudangMonitorApp.exe'
+          $report = Join-Path $env:RUNNER_TEMP 'vscode-selftest.txt'
+          $process = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $report + '"')) -PassThru -Wait
+          if (Test-Path $report) { Get-Content $report }
+          if ($process.ExitCode -ne 0 -or !(Test-Path $report) -or !(Get-Content $report -Raw).StartsWith('PASS:')) { exit 1 }
   esp32-compile:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -76,6 +86,7 @@ jobs:
           for sketch in esp32 esp32_uat esp32_sensor; do
             arduino-cli compile --fqbn esp32:esp32:${{ matrix.board }} "praktikum/bab-12/$sketch"
           done
+          arduino-cli compile --fqbn esp32:esp32:${{ matrix.board }} praktikum/bab-12/vscode/esp32_suhu
   docker:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -164,7 +175,8 @@ jobs:
             'feature/bab12-full-lab' \
             'dependabot/github_actions/actions/setup-dotnet-6' \
             'dependabot/nuget/praktikum/bab-11/Swashbuckle.AspNetCore.SwaggerUI-11.0.1' \
-            'feature/final-main-cleanup'; do
+            'feature/final-main-cleanup' \
+            'feature/bab12-vscode-import'; do
             remote="refs/remotes/origin/$branch"
             if ! git show-ref --verify --quiet "$remote"; then
               echo "Already absent: $branch"

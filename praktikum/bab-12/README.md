@@ -37,3 +37,7 @@ Referensi resmi:
 - Sensor DS18B20: putuskan daya, gunakan VDD 3V3, GND, DQ ke GPIO4 contoh board klasik dan resistor 4.7 kΩ DQ ke 3V3. Periksa pinout masing-masing board dan sensor. Instal OneWire dan DallasTemperature melalui Library Manager, upload esp32_sensor/esp32_sensor.ino. Nilai bukan pengukuran tervalidasi sebelum dibandingkan dengan termometer referensi; sensor terputus ditolak. Lihat https://make.cs.umass.edu/uc/ds18b20.html dan https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API .
 - ML: training sintetis terpisah dari holdout, label contoh 40°C. Bukan model keselamatan, tidak ada klaim akurasi pada data riil.
 - Bukti hardware: simpan dalam folder evidence hanya jika benar-benar dilakukan dan sudah menghapus data pribadi. Template dan matriks bukan hasil nyata.
+
+## Versi project VS Code pengguna
+
+Versi alternatif hasil import dan adaptasi pbo praktikum 12.rar: [vscode/README.md](vscode/README.md). Form1/Designer, firmware asli, ambang contoh 37.5°C dan CSV tiga kolom dipertahankan. Project utama tetap menggunakan ambang contoh 40°C dan format CSV lima kolom.
