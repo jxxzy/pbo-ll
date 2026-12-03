@@ -214,6 +214,26 @@
         "Lampirkan foto board, screenshot Device Manager, upload, Serial Monitor, GUI, CSV asli, hasil PASS/FAIL/N/A dan kesimpulan.",
         "Sensor suhu sebenarnya memerlukan pemilihan sensor, wiring, library, kalibrasi serta ambang sesuai kebutuhan. Modul tidak menetapkan sensor tertentu; jangan klaim akurasi sensor dari data sintetis."
       ]
+    },
+    {
+      "title": "Pengembangan lanjutan — Web Serial, grafik, WPF dan ML",
+      "body": "Buka ESP32 Live Lab melalui tautan praktikum. Web Serial menggunakan port yang dipilih pengguna melalui browser desktop yang kompatibel; grafik menampilkan maksimal 60 sampel. WPF adalah project alternatif Windows, bukan pengganti WinForms. Regresi logistik dilatih dari data sintetis berlabel, dengan holdout terpisah; tidak merupakan validasi keselamatan.",
+      "bullets": [
+        "Web Serial: gunakan HTTPS/localhost, Chrome/Edge desktop yang mendukung, tutup aplikasi serial lain, pilih port dan Connect. Demo tanpa hardware diberi label sintetis.",
+        "DS18B20: cabut USB sebelum wiring; VDD ke 3V3, GND ke GND, DQ ke GPIO4 contoh DevKit klasik, resistor pull-up 4.7 kΩ antara DQ dan 3V3. Verifikasi pinout sensor dan board, jangan mengandalkan warna kabel. Jangan gunakan 5 V pada GPIO.",
+        "Arduino Library Manager: OneWire dan DallasTemperature; upload esp32_sensor/esp32_sensor.ino. Sesuaikan SENSOR_PIN dengan board. Data sensor belum terkalibrasi; pisahkan dari baseline/UAT sintetis.",
+        "WPF: buka wpf/GudangMonitorWpf.csproj di Windows; dotnet run --project wpf/GudangMonitorWpf.csproj. Hanya satu aplikasi dapat memakai port pada waktu yang sama.",
+        "ML: latih model sintetis, periksa bobot, confusion matrix dan akurasi holdout; uji suhu baru. Ambang 40°C adalah contoh, bukan batas aman gudang.",
+        "Uji compile beberapa target ESP32 tidak membuktikan flashing, UART, USB CDC, akurasi sensor, atau kompatibilitas perangkat fisik Windows 10/11. Catat model, OS, driver, firmware dan hasil aktual."
+      ],
+      "codeTitle": "Contoh alur sensor",
+      "code": [
+        "DS18B20 VDD → ESP32 3V3",
+        "DS18B20 GND → ESP32 GND",
+        "DS18B20 DQ → GPIO4 (contoh)",
+        "4.7 kΩ: DQ ↔ 3V3",
+        "ESP32 USB → Windows / Web Serial"
+      ]
     }
   ],
   "practice": {

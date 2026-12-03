@@ -96,5 +96,19 @@ try{
   const overflow=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:window.innerWidth,elements:[...document.querySelectorAll('body *')].filter(el=>!el.closest('.monaco-editor,.table-scroll')&&el.getBoundingClientRect().right>window.innerWidth+2).slice(0,12).map(el=>({tag:el.tagName,id:el.id,cls:String(el.className).slice(0,80),width:Math.round(el.getBoundingClientRect().width)}))}));
   assert.ok(overflow.width<=overflow.viewport+2,'Mobile horizontal overflow: '+JSON.stringify(overflow));
   console.log('PASS mobile smoke');
+  await page.setViewportSize({width:1280,height:900});
+  await page.goto(host+'/playground/esp32.html');
+  await page.click('#ml-train');assert.match(await page.locator('#ml-report').textContent(),/Holdout: 8/);
+  await page.fill('#ml-input','55');await page.click('#ml-predict');assert.match(await page.locator('#ml-result').textContent(),/BAHAYA/);
+  await page.click('#live-demo');assert.match(await page.locator('#live-value').textContent(),/36.2/);assert.notEqual(await page.locator('#live-line').getAttribute('points'),'');
+  const [liveCsv]=await Promise.all([page.waitForEvent('download'),page.click('#live-export')]);assert.match(await readFile(await liveCsv.path(),'utf8'),/demo_sintetis/);
+  await page.click('#live-disconnect');assert.match(await page.locator('#live-status').textContent(),/Terputus/);
+  const mock=await browser.newPage();
+  await mock.addInitScript(()=>{const fake=new EventTarget();const port=new EventTarget();port.open=async()=>{port.readable=new ReadableStream({start(c){c.enqueue(new TextEncoder().encode('Suhu: 39.'));c.enqueue(new TextEncoder().encode('99\nBAD\nSuhu: 40\n'));}});};port.close=async()=>{};fake.requestPort=async()=>port;Object.defineProperty(navigator,'serial',{value:fake,configurable:true});});
+  await mock.goto(host+'/playground/esp32.html');await mock.click('#live-connect');
+  await mock.waitForFunction(()=>document.querySelector('#live-stats').textContent.includes('2 baris CSV'));
+  assert.match(await mock.locator('#live-value').textContent(),/BAHAYA/);assert.match(await mock.locator('#live-stats').textContent(),/1 data ditolak/);
+  await mock.click('#live-disconnect');await mock.waitForFunction(()=>document.querySelector('#live-status').textContent==='Terputus');await mock.close();
+  console.log('PASS advanced live lab demo, ML, CSV and mocked Web Serial (no physical hardware)');
   assert.equal(failures.length,0,failures.join('\n'));
 }finally{await browser?.close();server.kill();}
