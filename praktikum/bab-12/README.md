@@ -16,3 +16,16 @@ Browser: buka ../../playground/?bab=12; simulator virtual bukan kompilasi C# ata
 Laporan: lampirkan hasil nyata screenshot GUI, contoh CSV, pengujian dengan/ tanpa ESP32, kesimpulan dan keterbatasan. Jangan mengklaim pengukuran fisik jika menggunakan simulasi.
 
 Validasi tambahan menerima rentang contoh -50 sampai 150°C dan menyimpan presisi numerik agar label CSV konsisten. Uji tanpa hardware pada Windows: `dotnet build` lalu jalankan executable dengan `--self-test <path-hasil.txt>`; tidak menguji UART fisik. Dataset browser tetap tersimpan dalam memori selama tab terbuka (ekspor sebelum reload).
+
+## Pengujian fisik lengkap
+
+Ikuti tutorial praktik fisik 1–8 pada halaman Bab 12. Upload `esp32/esp32.ino` untuk baseline; `esp32_uat/esp32_uat.ino` untuk uji batas/invalid. Upload bergantian. Gunakan checklist interaktif atau `LAPORAN-UAT-ESP32.md`. Kedua firmware bersifat sintetis.
+
+Referensi resmi:
+- https://www.arduino.cc/en/software
+- https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html
+- https://docs.espressif.com/projects/arduino-esp32/en/latest/guides/tools_menu.html
+- https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/establish-serial-connection.html
+- https://docs.arduino.cc/software/ide-v2/tutorials/getting-started/ide-v2-uploading-a-sketch/
+- https://docs.arduino.cc/software/ide-v2/tutorials/ide-v2-serial-monitor
+- https://learn.microsoft.com/en-us/dotnet/core/install/windows
