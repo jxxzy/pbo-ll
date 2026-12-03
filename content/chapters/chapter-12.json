@@ -234,6 +234,23 @@
         "4.7 kΩ: DQ ↔ 3V3",
         "ESP32 USB → Windows / Web Serial"
       ]
+    },
+    {
+      "title": "Praktikum tambahan — Project VS Code / Copilot pengguna",
+      "body": "Versi project dari unggahan pbo praktikum 12.rar diadaptasi sebagai alternatif WinForms Form1 dan Form1.Designer. Kode utama dan seluruh lab sebelumnya tetap tersedia.",
+      "bullets": [
+        "Unduh folder vscode melalui file praktikum Bab 12. Buka GudangMonitorApp di Windows, jalankan restore/build/run.",
+        "Upload vscode/esp32_suhu/esp32_suhu.ino; 9600 baud, nilai sintetis 36.2 tiap dua detik.",
+        "Ambang contoh 37.5°C; 37.49 NORMAL, 37.5 BAHAYA. Berbeda dari ambang 40°C di project utama; bukan batas keselamatan.",
+        "CSV timestamp,temperature_c,status; pilih file saat Mulai Logging. Jangan gabungkan tanpa konversi dengan format CSV utama.",
+        "Versi adaptasi memperbaiki reconnect, buffer newline, validasi finite/range, error CSV dan refresh COM. Hasil self-test bukan pengujian hardware."
+      ],
+      "codeTitle": "PowerShell dari folder praktikum Bab 12",
+      "code": [
+        "dotnet restore vscode/GudangMonitorApp/GudangMonitorApp.csproj",
+        "dotnet build vscode/GudangMonitorApp/GudangMonitorApp.csproj",
+        "dotnet run --project vscode/GudangMonitorApp/GudangMonitorApp.csproj"
+      ]
     }
   ],
   "practice": {
